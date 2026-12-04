@@ -15,12 +15,23 @@ def handler(event: dict, context: object) -> dict:
     path = event.get("rawPath", "")
 
     # Handle POST /documents.
-    if method != "POST" or path != "/documents":
-        return {
-            "statusCode": 404,
-            "body": json.dumps({"error": "Not found"}),
-        }
+    if method == "POST" and path == "/documents":
+        return create_document(event)
 
+    # Handle GET /documents/{document_id}.
+    if method == "GET" and path.startswith("/documents/"):
+        document_id = path.removeprefix("/documents/")
+
+        return get_document(document_id)
+
+    return {
+        "statusCode": 404,
+        "body": json.dumps({"error": "Not found"}),
+    }
+
+
+def create_document(event):
+    """POST document's metadata to S3."""
     # Parse the incoming JSON request body.
     try:
         body = event.get("body") or ""
@@ -94,5 +105,33 @@ def handler(event: dict, context: object) -> dict:
         "headers": {
             "Content-Type": "application/json",
         },
+        "body": json.dumps(document),
+    }
+
+
+def get_document(document_id: str) -> dict:
+    """Retrieve a document's metadata from S3."""
+
+    s3 = boto3.client(
+        "s3",
+        endpoint_url=os.getenv("AWS_ENDPOINT_URL"),
+    )
+
+    try:
+        response = s3.get_object(
+            Bucket=os.environ["DOCUMENTS_BUCKET"],
+            Key=f"documents/{document_id}.json",
+        )
+    except s3.exceptions.NoSuchKey:
+        return {
+            "statusCode": 404,
+            "body": json.dumps({"error": "Document not found"}),
+        }
+
+    document = json.loads(response["Body"].read())
+
+    return {
+        "statusCode": 200,
+        "headers": {"Content-Type": "application/json"},
         "body": json.dumps(document),
     }
