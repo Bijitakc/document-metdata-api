@@ -24,7 +24,8 @@ override.tf.json
 # Local environment and secrets
 .env
 .env.*
-!.env.example
+!.env.sample
+!.env.localstack.sample
 
 # Deployment artifacts
 *.zip
@@ -33,3 +34,6 @@ override.tf.json
 .DS_Store
 .idea/
 .vscode/
+
+#localstack
+.localstack/
